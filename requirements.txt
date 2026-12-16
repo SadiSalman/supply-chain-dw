@@ -1,0 +1,19 @@
+# Python helpers for the Supply Chain DW project (Python 3.10+)
+# Install:  pip install -r requirements.txt
+
+# --- data profiling & sample data ---
+pandas>=2.0
+numpy>=1.24
+
+# --- dataset download from Kaggle (scripts/python/download_dataset.py) ---
+kaggle>=1.6
+
+# --- optional: run the whole pipeline against SQL Server (scripts/python/run_pipeline.py) ---
+# Also needs the Microsoft "ODBC Driver 18 for SQL Server" installed on your OS.
+pyodbc>=5.0
+
+# --- optional: static T-SQL syntax check (scripts/python/lint_sql.py) ---
+sqlglot>=25.0
+
+# Diagram rendering (scripts/python/render_diagrams.py) needs the Mermaid CLI, which is Node, not pip:
+#   npm install -g @mermaid-js/mermaid-cli

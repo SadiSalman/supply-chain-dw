@@ -1,0 +1,27 @@
+# Raw data (95 MB+, licence-restricted: download via Kaggle instead)
+datasets/*.csv
+datasets/*.zip
+!datasets/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets
+.env
+kaggle.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# SQL Server bulk-load error files
+*.errors
+
+# Power BI caches (keep the .pbix only if small)
+.pbi/
+*.pbix.bak
