@@ -1,0 +1,73 @@
+// =============================================================================
+// DAX measures for supply_chain_analytics.pbix
+// Create an empty table "_Measures" (Enter Data) and add these measures to it,
+// then set the Display Folder named in each header comment.
+// Fact table = fact_order_items. Date table = dim_date (marked as date table).
+// =============================================================================
+
+// ------------------------- Display folder: Core ----------------------------
+Order Lines = COUNTROWS ( fact_order_items )
+Orders      = DISTINCTCOUNT ( fact_order_items[order_id] )
+Units Sold  = SUM ( fact_order_items[quantity] )
+
+// ------------------------- Display folder: Delivery KPIs -------------------
+Late Delivery Rate % =
+DIVIDE ( SUM ( fact_order_items[is_late_delivery] ), [Order Lines] )
+
+On-Time Delivery SLA % =
+VAR ActiveLines =
+    CALCULATETABLE ( fact_order_items, fact_order_items[is_cancelled] = 0 )
+RETURN
+    1 - DIVIDE ( SUMX ( ActiveLines, fact_order_items[is_late_delivery] ), COUNTROWS ( ActiveLines ) )
+
+Avg Shipping Variance (days) = AVERAGE ( fact_order_items[shipping_variance_days] )
+
+Avg Actual Shipping Days = AVERAGE ( fact_order_items[actual_shipping_days] )
+
+SLA Gap (pts) = [On-Time Delivery SLA %] - 0.95   // 95% target = assumption from the requirements doc
+
+// ------------------------- Display folder: Profitability & Discounting -----
+Gross Sales = SUM ( fact_order_items[gross_sales] )
+Net Sales   = SUM ( fact_order_items[net_sales] )
+Total Profit = SUM ( fact_order_items[profit_amount] )
+
+Net Profit Margin % = DIVIDE ( [Total Profit], [Net Sales] )
+
+Discount Rate (weighted) % = DIVIDE ( SUM ( fact_order_items[discount_amount] ), [Gross Sales] )
+
+Discount Leakage =
+CALCULATE (
+    SUM ( fact_order_items[discount_amount] ),
+    fact_order_items[is_negative_profit] = 1
+)
+
+Negative-Margin Line % =
+DIVIDE ( SUM ( fact_order_items[is_negative_profit] ), [Order Lines] )
+
+Avg Order Value = DIVIDE ( [Net Sales], [Orders] )
+
+// ------------------------- Display folder: Risk & Fraud ---------------------
+Fraud Rate % = DIVIDE ( SUM ( fact_order_items[is_fraud] ), [Order Lines] )
+
+Cancellation Rate % = DIVIDE ( SUM ( fact_order_items[is_cancelled] ), [Order Lines] )
+
+Fraud + Cancel Rate % = [Fraud Rate %] + [Cancellation Rate %]
+
+Sales at Risk = CALCULATE ( [Net Sales], fact_order_items[is_fraud] = 1 || fact_order_items[is_cancelled] = 1 )
+
+// ------------------------- Display folder: Time Intelligence ---------------
+// Uses the ORDER date relationship (active). Mark dim_date as the date table on full_date.
+Net Sales YTD = TOTALYTD ( [Net Sales], dim_date[full_date] )
+
+Net Sales PY = CALCULATE ( [Net Sales], SAMEPERIODLASTYEAR ( dim_date[full_date] ) )
+
+Net Sales YoY % = DIVIDE ( [Net Sales] - [Net Sales PY], [Net Sales PY] )
+
+Net Sales 3M Rolling Avg =
+AVERAGEX ( DATESINPERIOD ( dim_date[full_date], MAX ( dim_date[full_date] ), -3, MONTH ), [Net Sales] )
+
+Late Delivery Rate PY % = CALCULATE ( [Late Delivery Rate %], SAMEPERIODLASTYEAR ( dim_date[full_date] ) )
+
+// Shipped-date view of sales: activates the inactive ship_date_key relationship
+Net Sales by Ship Date =
+CALCULATE ( [Net Sales], USERELATIONSHIP ( fact_order_items[ship_date_key], dim_date[date_key] ) )
