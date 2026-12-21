@@ -1,0 +1,23 @@
+flowchart LR
+    CSV["CSV<br/>53 columns"] --> B["BRONZE<br/>bronze.dataco_supply_chain<br/>raw text + audit columns"]
+
+    B --> R["Silver transformation rules<br/>1. trim, CR/LF strip, empty to NULL<br/>2. TRY_CAST ints and decimals<br/>3. TRY_CONVERT dates (style 101)<br/>4. dedupe on order_item_id<br/>5. standardise status, type, country<br/>6. PII: drop password and street,<br/>hash email, last name to initial<br/>7. derive shipping_variance_days<br/>and is_* flags"]
+
+    R --> S["SILVER<br/>silver.order_items"]
+    R -. "invalid / duplicate rows" .-> X[("silver.dq_rejects")]
+
+    S --> F["gold.fact_order_items"]
+    S --> D1["gold.dim_customers"]
+    S --> D2["gold.dim_products"]
+    S --> D3["gold.dim_geography"]
+    S --> D4["gold.dim_shipping"]
+    S --> D5["gold.dim_order_status"]
+    S --> D6["gold.dim_date"]
+
+    F --> BI["Power BI semantic model"]
+    D1 --> BI
+    D2 --> BI
+    D3 --> BI
+    D4 --> BI
+    D5 --> BI
+    D6 --> BI

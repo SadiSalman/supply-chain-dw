@@ -1,0 +1,34 @@
+flowchart LR
+    subgraph SRC["Source"]
+        CSV["DataCoSupplyChainDataset.csv<br/>~180k rows x 53 cols<br/>ISO-8859-1"]
+    end
+
+    subgraph DWH["SQL Server  -  SupplyChainDW"]
+        direction LR
+        subgraph BRZ["BRONZE  (raw)"]
+            B1["bronze.dataco_supply_chain<br/>all NVARCHAR + audit cols"]
+        end
+        subgraph SLV["SILVER  (clean)"]
+            S1["silver.order_items<br/>typed, deduped, PII-safe, flags"]
+            S2["silver.dq_rejects"]
+        end
+        subgraph GLD["GOLD  (star schema views)"]
+            G1["gold.fact_order_items"]
+            G2["dim_customers / dim_products<br/>dim_geography / dim_shipping<br/>dim_order_status / dim_date"]
+        end
+        LOG[("audit.etl_log")]
+    end
+
+    subgraph BI["Analytics"]
+        PBI["Power BI<br/>star model + DAX<br/>3-page dashboard"]
+    end
+
+    CSV -- "bronze.load_bronze<br/>TRUNCATE + BULK INSERT" --> B1
+    B1 -- "silver.load_silver<br/>clean / cast / dedupe / mask" --> S1
+    B1 -. "rejected rows" .-> S2
+    S1 -- "CREATE OR ALTER VIEW" --> G1
+    S1 --> G2
+    G1 --> PBI
+    G2 --> PBI
+    B1 -.-> LOG
+    S1 -.-> LOG

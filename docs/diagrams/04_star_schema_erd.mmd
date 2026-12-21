@@ -1,0 +1,87 @@
+erDiagram
+    dim_customers ||--o{ fact_order_items : "customer_key (1:N)"
+    dim_products ||--o{ fact_order_items : "product_key (1:N)"
+    dim_geography ||--o{ fact_order_items : "geography_key (1:N)"
+    dim_shipping ||--o{ fact_order_items : "shipping_key (1:N)"
+    dim_order_status ||--o{ fact_order_items : "order_status_key (1:N)"
+    dim_date ||--o{ fact_order_items : "order_date_key (1:N, active)"
+    dim_date ||--o{ fact_order_items : "ship_date_key (1:N, inactive)"
+
+    fact_order_items {
+        int order_item_id PK "GRAIN: 1 row per order line item"
+        int order_id "degenerate dim"
+        int customer_key FK
+        int product_key FK
+        int geography_key FK
+        int shipping_key FK
+        int order_status_key FK
+        int order_date_key FK
+        int ship_date_key FK
+        smallint quantity
+        decimal unit_price
+        decimal gross_sales
+        decimal discount_amount
+        decimal discount_rate
+        decimal net_sales
+        decimal profit_amount
+        decimal profit_ratio
+        smallint scheduled_shipping_days
+        smallint actual_shipping_days
+        smallint shipping_variance_days
+        tinyint is_late_delivery
+        tinyint is_fraud
+        tinyint is_cancelled
+        tinyint is_negative_profit
+        tinyint is_discounted
+    }
+    dim_customers {
+        int customer_key PK "grain: 1 per customer"
+        nvarchar customer_first_name
+        nchar customer_last_initial
+        char customer_email_hash
+        nvarchar customer_segment
+        nvarchar customer_city
+        nvarchar customer_state
+        nvarchar customer_country
+    }
+    dim_products {
+        int product_key PK "grain: 1 per product card"
+        nvarchar product_name
+        decimal list_price
+        int category_id
+        nvarchar category_name
+        int department_id
+        nvarchar department_name
+    }
+    dim_geography {
+        int geography_key PK "grain: market-region-country-state-city"
+        nvarchar market
+        nvarchar region
+        nvarchar country
+        nvarchar state
+        nvarchar city
+    }
+    dim_shipping {
+        int shipping_key PK "grain: mode x delivery status"
+        nvarchar shipping_mode
+        nvarchar delivery_status
+    }
+    dim_order_status {
+        int order_status_key PK "grain: status x payment type"
+        nvarchar order_status
+        nvarchar payment_type
+        bit is_fraud_status
+        bit is_cancelled_status
+    }
+    dim_date {
+        int date_key PK "grain: 1 per calendar day (yyyymmdd)"
+        date full_date
+        int year_number
+        int quarter_number
+        int month_number
+        nvarchar month_name
+        nvarchar year_month
+        int iso_week_number
+        nvarchar day_name
+        bit is_weekend
+    }
